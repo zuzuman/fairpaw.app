@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://fairpaw.app/sitemap.xml
