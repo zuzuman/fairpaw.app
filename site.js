@@ -13,6 +13,9 @@ if (ON_GOOGLE_PLAY) {
 }
 if (calm) $$('svg').forEach(s => s.pauseAnimations && s.pauseAnimations());
 
+// ---------------------------------------------------------------- pictures load well before their section is reached
+addEventListener('load', () => { const o = new IntersectionObserver(l => l.forEach(x => { if (!x.isIntersecting) return; o.unobserve(x.target); $$('img[loading=lazy]', x.target).forEach(i => i.loading = 'eager'); }), { rootMargin: '2500px 0px' }); $$('section').forEach(s => o.observe(s)); });
+
 // ---------------------------------------------------------------- once something comes into view
 const seen = (e, run, part = .35) => { const o = new IntersectionObserver(l => { if (l.some(x => x.isIntersecting)) { o.disconnect(); run(e); } }, { threshold: part }); o.observe(e); };
 $$('.trail,.class').forEach(e => seen(e, x => { x.classList.add('seen', 'wave'); setTimeout(() => x.classList.remove('wave'), 2600); }));
