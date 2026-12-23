@@ -50,13 +50,32 @@ $$('.scene').forEach(scene => {
 // ---------------------------------------------------------------- the opponents: a walk on the home page, a class photo on the chess page
 const BOTS = [["pip", "Pip", 350, "Hi! I just learned how the horsey moves.", "Pip is brand new to chess and gives pieces away.", 297], ["rosa", "Rosa", 500, "I like taking things. Watch your pieces!", "Rosa grabs whatever she can take and worries later.", 254], ["toby", "Toby", 650, "Slow and steady. I don't like to lose stuff.", "Toby stays home and hopes you make the first mistake.", 276], ["mina", "Mina", 850, "Every move might be a trap. Or not.", "Mina loves checks and small tricks.", 248], ["gus", "Gus", 1050, "Let's have a nice, normal game.", "Gus plays sensible moves but misses tactics.", 248], ["hana", "Hana", 1200, "Kings belong under attack.", "Hana goes straight for your king.", 260], ["otto", "Otto", 1300, "Castle early, then we talk.", "Otto castles, guards everything and waits.", 253], ["lena", "Lena", 1400, "I left that pawn there on purpose. Probably.", "Lena sets traps with pawns that look free.", 260], ["bram", "Bram", 1500, "Good moves first, fancy moves later.", "Bram knows the basics well and punishes loose pieces.", 265], ["zoe", "Zoe", 1600, "I sacrifice first and calculate after.", "Zoe looks for forcing moves in every position.", 276], ["felix", "Felix", 1800, "Try to break my wall.", "Felix is hard to attack and quick to take what you leave.", 276], ["ines", "Ines", 1900, "I study endgames for fun.", "Ines is happy to trade pieces and win slowly.", 276], ["viktor", "Viktor", 2000, "Calculate carefully. I already did.", "Viktor sees tactics that are three moves deep.", 276], ["sol", "Sol", 2100, "Your king looks a bit lonely.", "Sol builds attacks and rarely misses a finish.", 255], ["dara", "Dara", 2200, "Small advantages add up.", "Dara collects tiny edges until they win.", 262], ["kasimir", "Kasimir", 2300, "Patience wins more games than brilliance.", "Kasimir gives you nothing for free.", 255], ["freya", "Freya", 2500, "Initiative is everything.", "Freya makes threat after threat.", 219], ["orion", "Orion", 2650, "I see a few moves further than you.", "Orion sees more than almost any club player.", 219], ["nyx", "Nyx", 2800, "Every position has a hidden resource.", "Nyx finds tactics most people never notice.", 219], ["professor", "The Professor", 2900, "Full strength. Good luck.", "The Leorik engine at full strength for a phone.", 285]];
 $$('[data-bots]').forEach(box => {
-  const row = $('.parade,.class', box), out = $('.talk .bubble', box), bio = row.classList.contains('class');
-  const show = (b, i) => {
-    $$('button', row).forEach(x => { x.classList.remove('on'); x.setAttribute('aria-pressed', x.dataset.n == i); }); void row.offsetWidth; b.classList.add('on');
-    const [, name, rating, says, about] = BOTS[i];
-    out.replaceChildren(el('b', { textContent: name }), ` Level ${i + 1}, rated about ${rating}.${bio ? ' ' + about : ''}`, el('br'), `“${says}”`);
-    out.classList.remove('on'); void out.offsetWidth; out.classList.add('on');
+  const row = $('.parade,.class', box), talk = $('.talk', box), out = $('.bubble', talk), bio = row.classList.contains('class'), hint = out.textContent;
+  let who = null;   // the number of the one who is talking
+  // The cloud stands above the one who talks, and its tip points at them.
+  const point = b => {
+    const t = talk.getBoundingClientRect(), r = b.getBoundingClientRect(), w = out.offsetWidth, c = r.left + r.width / 2;
+    const from = bio ? t.left : 12, to = (bio ? t.right : document.documentElement.clientWidth - 12) - w, x = Math.max(from, Math.min(to, c - w / 2));
+    out.style.left = x - t.left + 'px'; out.style.setProperty('--at', Math.max(20, Math.min(w - 44, c - x - 12)) + 'px');
   };
+  const follow = () => {   // on the walk: the cloud goes along until its owner has left the screen
+    if (who === null) return;
+    const wide = document.documentElement.clientWidth, b = $$(`button[data-n="${who}"]`, row).find(x => { const r = x.getBoundingClientRect(), c = r.left + r.width / 2; return c > 0 && c < wide; });
+    if (b) return point(b);
+    who = null; out.setAttribute('aria-live', 'off'); out.textContent = hint; out.classList.add('hint'); out.style.left = 0; $$('button', row).forEach(x => x.setAttribute('aria-pressed', 'false'));
+  };
+  const openRow = b => {   // in the class photo: the cloud moves between the rows, and the one you tapped stays where it is
+    const was = b.getBoundingClientRect().top, wide = getComputedStyle(row).gridTemplateColumns.split(' ').length;
+    row.insertBefore(talk, $$('button', row)[Math.floor(who / wide) * wide]); scrollBy({ top: b.getBoundingClientRect().top - was, behavior: 'instant' });
+  };
+  const show = (b, i) => {
+    who = i; $$('button', row).forEach(x => { x.classList.remove('on'); x.setAttribute('aria-pressed', x.dataset.n == i); }); void row.offsetWidth; b.classList.add('on');
+    const [, name, rating, says, about] = BOTS[i];
+    out.setAttribute('aria-live', 'polite'); out.classList.remove('hint', 'on');
+    out.replaceChildren(el('b', { textContent: name }), `, level ${i + 1}, rated about ${rating}.${bio ? ' ' + about : ''}`, el('br'), `“${says}”`);
+    if (bio) openRow(b); point(b); void out.offsetWidth; out.classList.add('on');
+  };
+  addEventListener('resize', () => { if (who === null) return; const b = $$('button', row)[who]; if (bio) { openRow(b); point(b); } else follow(); });
   const add = (i, copy) => {
     const b = el('button', { type: 'button', title: BOTS[i][1] }, el('img', { src: `img/bots/${BOTS[i][0]}.webp`, alt: BOTS[i][1], loading: 'lazy', width: 200, height: BOTS[i][5] }));
     b.style.setProperty('--i', i % 20); b.dataset.n = i; b.setAttribute('aria-pressed', 'false');
@@ -64,7 +83,8 @@ $$('[data-bots]').forEach(box => {
     b.addEventListener('click', () => show(b, i)); row.append(b);
   };
   BOTS.forEach((_, i) => add(i));
-  if (bio) return;
+  if (bio) { row.prepend(talk); return; }
+  row.addEventListener('scroll', follow, { passive: true });
   if (!calm) {   // they walk by for ever; touching, hovering or tabbing stops them
     BOTS.forEach((_, i) => add(i, true));
     let at = 0, last = 0, rest = 0, near = false;
@@ -130,7 +150,7 @@ $$('.demo').forEach(box => {
     panel.classList.add('done'); move(m.uci); mood(dog, 'think'); await wait(650); if (me !== run) return;
     const tone = TONE[m.q]; mood(dog, tone === 'good' ? 'happy' : tone === 'soso' ? 'think' : 'worried');
     text.replaceChildren(el('h3', { className: tone, textContent: `${m.head.replace(/\.$/, '')}: ${m.san}` }), el('p', { textContent: m.why }));
-    const small = matchMedia('(max-width: 820px)').matches, show = () => { if (small) $('.coach', box).scrollIntoView({ block: 'nearest', behavior: calm ? 'instant' : 'smooth' }); }; show();
+    const small = matchMedia('(max-width: 700px)').matches, show = () => { if (small) $('.coach', box).scrollIntoView({ block: 'nearest', behavior: calm ? 'instant' : 'smooth' }); }; show();
     await wait(1700); if (me !== run) return;
     if (m.ruci) { move(m.ruci); speak(m.rsay, m.reply); }
     await wait(500); if (me !== run) return;
