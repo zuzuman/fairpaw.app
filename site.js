@@ -50,7 +50,7 @@ $$('.scene').forEach(scene => {
 // ---------------------------------------------------------------- the opponents: a walk on the home page, a class photo on the chess page
 const BOTS = [["pip", "Pip", 350, "Hi! I just learned how the horsey moves.", "Pip is brand new to chess and gives pieces away.", 297], ["rosa", "Rosa", 500, "I like taking things. Watch your pieces!", "Rosa grabs whatever she can take and worries later.", 254], ["toby", "Toby", 650, "Slow and steady. I don't like to lose stuff.", "Toby stays home and hopes you make the first mistake.", 276], ["mina", "Mina", 850, "Every move might be a trap. Or not.", "Mina loves checks and small tricks.", 248], ["gus", "Gus", 1050, "Let's have a nice, normal game.", "Gus plays sensible moves but misses tactics.", 248], ["hana", "Hana", 1200, "Kings belong under attack.", "Hana goes straight for your king.", 260], ["otto", "Otto", 1300, "Castle early, then we talk.", "Otto castles, guards everything and waits.", 253], ["lena", "Lena", 1400, "I left that pawn there on purpose. Probably.", "Lena sets traps with pawns that look free.", 260], ["bram", "Bram", 1500, "Good moves first, fancy moves later.", "Bram knows the basics well and punishes loose pieces.", 265], ["zoe", "Zoe", 1600, "I sacrifice first and calculate after.", "Zoe looks for forcing moves in every position.", 276], ["felix", "Felix", 1800, "Try to break my wall.", "Felix is hard to attack and quick to take what you leave.", 276], ["ines", "Ines", 1900, "I study endgames for fun.", "Ines is happy to trade pieces and win slowly.", 276], ["viktor", "Viktor", 2000, "Calculate carefully. I already did.", "Viktor sees tactics that are three moves deep.", 276], ["sol", "Sol", 2100, "Your king looks a bit lonely.", "Sol builds attacks and rarely misses a finish.", 255], ["dara", "Dara", 2200, "Small advantages add up.", "Dara collects tiny edges until they win.", 262], ["kasimir", "Kasimir", 2300, "Patience wins more games than brilliance.", "Kasimir gives you nothing for free.", 255], ["freya", "Freya", 2500, "Initiative is everything.", "Freya makes threat after threat.", 219], ["orion", "Orion", 2650, "I see a few moves further than you.", "Orion sees more than almost any club player.", 219], ["nyx", "Nyx", 2800, "Every position has a hidden resource.", "Nyx finds tactics most people never notice.", 219], ["professor", "The Professor", 2900, "Full strength. Good luck.", "The Leorik engine at full strength for a phone.", 285]];
 $$('[data-bots]').forEach(box => {
-  const row = $('.parade,.class', box), talk = $('.talk', box), out = $('.bubble', talk), bio = row.classList.contains('class'), hint = out.textContent;
+  const row = $('.parade,.class', box), track = $('.track', row) || row, talk = $('.talk', box), out = $('.bubble', talk), bio = row.classList.contains('class'), hint = out.textContent;
   let who = null;   // the number of the one who is talking
   // The cloud stands above the one who talks, and its tip points at them.
   const point = b => {
@@ -80,28 +80,38 @@ $$('[data-bots]').forEach(box => {
     const b = el('button', { type: 'button', title: BOTS[i][1] }, el('img', { src: `img/bots/${BOTS[i][0]}.webp`, alt: BOTS[i][1], loading: 'lazy', width: 200, height: BOTS[i][5] }));
     b.style.setProperty('--i', i % 20); b.dataset.n = i; b.setAttribute('aria-pressed', 'false');
     if (copy) { b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); }
-    b.addEventListener('click', () => show(b, i)); row.append(b);
+    b.addEventListener('click', () => show(b, i)); track.append(b);
   };
   BOTS.forEach((_, i) => add(i));
   if (bio) { row.prepend(talk); return; }
-  row.addEventListener('scroll', follow, { passive: true });
-  if (!calm) {   // they walk by for ever; touching, hovering or tabbing stops them
-    BOTS.forEach((_, i) => add(i, true));
-    let at = 0, last = 0, rest = 0, near = false;
-    new IntersectionObserver(l => near = l[0].isIntersecting).observe(row);
-    const stop = ms => rest = performance.now() + ms;
-    row.addEventListener('pointermove', () => stop(1200)); row.addEventListener('pointerdown', () => stop(6000)); row.addEventListener('focusin', () => stop(6000)); row.addEventListener('wheel', () => stop(2500), { passive: true }); row.addEventListener('touchmove', () => stop(3500), { passive: true });
-    const step = t => {
-      const dt = Math.min(50, t - last); last = t;
-      if (near && t > rest) {
-        const half = row.children[20].offsetLeft - row.children[0].offsetLeft;
-        if (Math.abs(row.scrollLeft - at) > 2) at = row.scrollLeft;
-        at = (at + dt * .035) % half; row.scrollLeft = at;
-      } else at = row.scrollLeft;
-      requestAnimationFrame(step);
-    };
+  if (calm) { row.classList.add('still'); return; }
+
+  // They walk by for ever. The line isn't a scroll box, so the page scrolls as usual when the pointer is over it.
+  BOTS.forEach((_, i) => add(i, true));
+  let at = 0, last = 0, rest = 0, near = false, push = 0, hold = null, dragged = false;
+  new IntersectionObserver(l => near = l[0].isIntersecting).observe(row);
+  const stop = ms => rest = Math.max(rest, performance.now() + ms), half = () => track.children[20].offsetLeft - track.children[0].offsetLeft;
+  const put = () => { const h = half(); at = (at % h + h) % h; track.style.transform = `translate3d(${-at}px,0,0)`; follow(); };
+  row.addEventListener('pointermove', e => {
+    stop(1200); if (hold === null) return;
+    const d = hold - e.clientX; if (!dragged && Math.abs(d) < 7) return;
+    if (!dragged) { dragged = true; row.setPointerCapture(e.pointerId); }
+    hold = e.clientX; push = d; at += d; put();
+  });
+  row.addEventListener('pointerdown', e => { hold = e.clientX; dragged = false; push = 0; stop(6000); });
+  const letGo = () => hold = null; row.addEventListener('pointerup', letGo); row.addEventListener('pointercancel', letGo);
+  row.addEventListener('click', e => { if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true);
+  row.addEventListener('dragstart', e => e.preventDefault());
+  row.addEventListener('wheel', e => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); stop(2500); at += e.deltaX; put(); }, { passive: false });   // only a clearly sideways swipe moves the line
+  row.addEventListener('focusin', e => { if (!e.target.matches(':focus-visible')) return; stop(8000); const r = e.target.getBoundingClientRect(); if (r.left < 20 || r.right > innerWidth - 20) { at += r.left - innerWidth / 2 + r.width / 2; put(); } });
+  const step = t => {
+    const dt = Math.min(50, t - last); last = t;
+    if (near && hold === null) {
+      if (Math.abs(push) > .3) { at += push; push *= .93; put(); } else if (t > rest) { at += dt * .035; put(); }
+    }
     requestAnimationFrame(step);
-  }
+  };
+  requestAnimationFrame(step);
 });
 
 // ---------------------------------------------------------------- the board: you move, Rex explains
