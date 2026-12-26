@@ -137,6 +137,7 @@ section.block{position:relative;isolation:isolate}section.block>.wrap{position:r
 .count div{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.count button{min-height:46px;padding:8px 12px;border-radius:12px;border:2px solid currentColor;background:none;font-weight:700;cursor:pointer}.count button:hover{background:var(--soft)}
 footer button{align-self:flex-start;min-height:32px;line-height:inherit;padding:0 0 3px;border:0;background:none;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
 @keyframes countin{from{transform:translateY(24px);opacity:0}}@media (prefers-reduced-motion:reduce){.count{animation:none}}
+.button[hidden]{display:none}
 
 /* ---- Rex */
 .rex{display:block;overflow:visible}.rex .m{display:none}

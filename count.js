@@ -38,7 +38,8 @@
   // The two things we want to know: does the demo help, and does the site bring players?
   addEventListener('click', e => {
     if (!on || window['ga-disable-' + ID]) return;
-    if (e.target.closest('a[data-play][href]')) gtag('event', 'get_app', { store: 'google_play' });
+    const shop = e.target.closest('a[data-play],a[data-ios]');
+    if (shop) gtag('event', 'get_app', { store: 'ios' in shop.dataset ? 'app_store' : 'google_play' });
     else if (e.target.closest('.demo .goal, .demo .pick button')) gtag('event', 'try_move');
   }, true);
 })();

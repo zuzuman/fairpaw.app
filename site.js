@@ -8,7 +8,7 @@ const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.crea
 document.documentElement.classList.add('js');
 
 if (ON_GOOGLE_PLAY) {
-  $$('[data-play]').forEach(a => { a.href = PLAY_LINK; a.textContent = 'Get it on Google Play'; a.classList.remove('wait'); a.removeAttribute('role'); });
+  $$('[data-play]').forEach(a => { a.href = PLAY_LINK; a.hidden = false; });
   $$('[data-live]').forEach(e => e.textContent = e.dataset.live);
 }
 if (calm) $$('svg').forEach(s => s.pauseAnimations && s.pauseAnimations());
